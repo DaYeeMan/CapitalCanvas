@@ -50,10 +50,13 @@ export function TradingCharts({ result }: { result: SimulationResult }) {
         } as Data;
       }),
     ];
-    const pnl = [line('Reference P&L', 'totalPnl', colors.green), line('Maker-marked P&L', 'modelPnl', colors.cyan, { line: { color: colors.cyan, dash: 'dash' } }), line('Valuation error', 'valuationError', colors.red), line('Realized options', 'realizedPnl', colors.cyan),
-      line('Unrealized', 'unrealizedPnl', colors.amber), line('Hedge P&L', 'hedgePnl', colors.muted),
-      line('Financing', 'financingPnl', colors.amber),
-      { type: 'scatter', mode: 'lines', x, y: rows.map(r => -r.transactionCosts), name: '− Costs', line: { color: colors.red, width: 1, dash: 'dot' } } as Data];
+    const pnl = [
+      line('Reference P&L', 'totalPnl', colors.green),
+      line('Maker-marked P&L', 'modelPnl', colors.cyan, { line: { color: colors.cyan, dash: 'dash' } }),
+      line('Realized options', 'realizedPnl', colors.cyan),
+      line('Unrealized', 'unrealizedPnl', colors.amber),
+      line('Hedge P&L', 'hedgePnl', colors.muted),
+    ];
     const limits = rows.filter(r => Math.abs(r.inventory) >= result.config.inventoryLimit);
     const inventory = [line('Inventory', 'inventory', colors.cyan, { line: { color: colors.cyan, shape: 'hv' }, fill: 'tozeroy', fillcolor: 'rgba(223,191,137,.08)' }),
       { type: 'scatter', mode: 'markers', name: 'Inventory limit', x: limits.map(r => r.time), y: limits.map(r => r.inventory), marker: { color: colors.red, size: 6 } } as Data];
