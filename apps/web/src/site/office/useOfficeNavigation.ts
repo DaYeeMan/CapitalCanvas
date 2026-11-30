@@ -39,9 +39,9 @@ export function useOfficeNavigation(reducedMotion = false, pageVisible = true) {
   const presented = useCallback((floor: FloorId, reset: number) => {
     const value = current.current;
     const expected = value.view === "resources" ? "resources" : "home";
-    if (value.phase !== "idle" && floor === expected && reset === value.viewReset) {
-      publish({ ...value, origin: value.view, phase: "idle" });
-    }
+    if (floor !== expected || reset !== value.viewReset) return false;
+    if (value.phase !== "idle") publish({ ...value, origin: value.view, phase: "idle" });
+    return true;
   }, [publish]);
   useLayoutEffect(() => {
     preferences.current = { reducedMotion, pageVisible };

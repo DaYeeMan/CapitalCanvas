@@ -1,11 +1,11 @@
 import { Component, lazy, Suspense, useEffect, type ReactNode } from "react";
+import OfficeEntry from "./site/office/OfficeEntry";
 
 const InformationPage = lazy(() => import("./site/InformationPage"));
 
 const IthacaWorkbench = lazy(() => import("./IthacaWorkbench"));
 const TroyWorkbench = lazy(() => import("./troy/TroyWorkbench"));
 const DelphiWorkbench = lazy(() => import("./delphi/DelphiWorkbench"));
-const OfficeSite = lazy(() => import("./site/office/OfficeSite"));
 const titles: Record<string, string> = {
   "/": "CapitalCanvas",
   "/tools/ithaca": "Ithaca — CapitalCanvas",
@@ -55,7 +55,8 @@ export default function App() {
       <div className="ithaca-workbench"><IthacaWorkbench /></div>
     </Suspense>
   </WorkbenchBoundary>;
-  return <Suspense fallback={<main className="route-message" aria-busy="true"><p role="status">{path === "/" ? "Loading office…" : "Loading page…"}</p></main>}>
-    {path === "/" ? <OfficeSite /> : <InformationPage path={path} />}
+  if (path === "/") return <OfficeEntry />;
+  return <Suspense fallback={<main className="route-message" aria-busy="true"><p role="status">Loading page…</p></main>}>
+    <InformationPage path={path} />
   </Suspense>;
 }

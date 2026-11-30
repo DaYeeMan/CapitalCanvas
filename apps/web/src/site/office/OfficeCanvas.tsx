@@ -4,7 +4,6 @@ import { OrthographicCamera } from "@react-three/drei";
 import { Vector3, Object3D, NeutralToneMapping, type Color, type Group, type DirectionalLight } from "three";
 import { CAMERA, DESK, FLOORS, POD_SIZE, type FloorId, type ToolId } from "./layouts";
 import { OfficeFloor } from "./OfficeFloor";
-import { OfficeFallback } from "./OfficeFallback";
 import { LocationMarker } from "./LocationMarker";
 import { officePanelPlacement } from "./officePanel";
 import { OfficePeople } from "./OfficePeople";
@@ -104,7 +103,7 @@ function EveningLight({ light, fill, target }: { light: RefObject<DirectionalLig
   </>;
 }
 
-function OfficeRender({ view, aboutBlend, floor, phase, viewReset, onPresented, session, runtime, element, offices, motion, quality }: { view: PreviewView; aboutBlend: RefObject<number>; floor: FloorId; phase: NavigationPhase; viewReset: number; onPresented: (floor: FloorId, reset: number) => void; session: PeopleSession; runtime: RefObject<MotionRuntime>; element: RefObject<HTMLDivElement | null>; offices: RefObject<OfficeGroups>; motion: RefObject<ViewMotion>; quality: RenderQuality }) {
+function OfficeRender({ view, aboutBlend, floor, phase, viewReset, onProgress, onPresented, session, runtime, element, offices, motion, quality }: { view: PreviewView; aboutBlend: RefObject<number>; floor: FloorId; phase: NavigationPhase; viewReset: number; onProgress: (progress: number) => void; onPresented: (floor: FloorId, reset: number) => void; session: PeopleSession; runtime: RefObject<MotionRuntime>; element: RefObject<HTMLDivElement | null>; offices: RefObject<OfficeGroups>; motion: RefObject<ViewMotion>; quality: RenderQuality }) {
   const drawn = useRef("");
   const atmosphere = useRef<CityAtmosphere | null>(null);
   const warming = useRef(false), mounted = useRef(true);
@@ -126,6 +125,7 @@ function OfficeRender({ view, aboutBlend, floor, phase, viewReset, onPresented, 
     if (!runtime.current.ready) {
       if (warming.current) return;
       warming.current = true;
+      onProgress(35);
       element.current?.setAttribute("data-warming", "true");
       atmosphere.current ??= new CityAtmosphere(gl, scene, camera);
       atmosphere.current.setQuality(quality);
@@ -142,11 +142,13 @@ function OfficeRender({ view, aboutBlend, floor, phase, viewReset, onPresented, 
       };
       void (async () => {
         try {
-          for (const selected of [null, "home", "resources"] as const) {
+          const views = [null, "home", "resources"] as const;
+          for (const [index, selected] of views.entries()) {
             await withFloor(selected, () => effect.prepare(camera));
             if (!mounted.current) return;
             // Warm shadow/depth programs as well as the surface programs.
             withFloor(selected, () => effect.render(camera, size.width, size.height, runtime.current.frame?.city ?? 1, scene.background as Color));
+            onProgress(55 + index * 20);
           }
         } catch {
           // Normal rendering still gets a chance if a driver cannot precompile.
@@ -191,7 +193,7 @@ function OfficeRender({ view, aboutBlend, floor, phase, viewReset, onPresented, 
   return null;
 }
 
-export default function OfficeCanvas({ view, origin, overview, floor, phase, settled, animate, pageVisible, reducedMotion, viewReset, instantReset, aboutBlend, onPresented, onUnavailable, onEnter, onReadResearch }: { view: PreviewView; origin: PreviewView; overview: boolean; floor: FloorId; phase: NavigationPhase; settled: boolean; animate: boolean; pageVisible: boolean; reducedMotion: boolean; viewReset: number; instantReset: boolean; aboutBlend: RefObject<number>; onPresented: (floor: FloorId, reset: number) => void; onUnavailable: () => void; onEnter: () => void; onReadResearch: (tool: ToolId, returnFocus: HTMLElement | null) => void }) {
+export default function OfficeCanvas({ view, origin, overview, floor, phase, settled, animate, pageVisible, reducedMotion, viewReset, instantReset, aboutBlend, onProgress, onPresented, onEnter, onReadResearch }: { view: PreviewView; origin: PreviewView; overview: boolean; floor: FloorId; phase: NavigationPhase; settled: boolean; animate: boolean; pageVisible: boolean; reducedMotion: boolean; viewReset: number; instantReset: boolean; aboutBlend: RefObject<number>; onProgress: (progress: number) => void; onPresented: (floor: FloorId, reset: number) => void; onEnter: () => void; onReadResearch: (tool: ToolId, returnFocus: HTMLElement | null) => void }) {
   const [tier, setTier] = useState(initialOfficeTier);
   const [mobileQuality] = useState(officeUsesMobileQuality);
   const quality = useMemo(() => officeRenderQuality(tier, phase === "moving", mobileQuality), [tier, phase, mobileQuality]);
@@ -209,7 +211,7 @@ export default function OfficeCanvas({ view, origin, overview, floor, phase, set
   const [lightTarget] = useState(() => new Object3D());
   const runtime = useRef<MotionRuntime>({ frame: null, complete: false, ready: false });
   const pins = view !== "city" && !overview && settled;
-  return <div ref={element} className="office-scene" data-framing={view === "city" || overview ? "tower" : "office"}><Canvas orthographic frameloop={pageVisible && (phase === "moving" || animate && settled) ? "always" : "demand"} dpr={Math.min(window.devicePixelRatio || 1, quality.dpr)} shadows="variance" camera={{ position: [...CAMERA.position], near: 0.1, far: 500 }} gl={{ antialias: true, alpha: true, toneMapping: NeutralToneMapping, toneMappingExposure: 1.1 }} fallback={<OfficeFallback floor={floor} view={view} viewReset={viewReset} onPresented={onPresented} onUnavailable={onUnavailable} onReadResearch={onReadResearch} />} aria-label={view === "city" ? "Grounded District: main tower and four supporting buildings" : overview ? `${FLOORS[floor].title}: opened floor in the whole tower` : `${FLOORS[floor].title}: isometric 3D floor with three marked tool desks`}>
+  return <div ref={element} className="office-scene" data-framing={view === "city" || overview ? "tower" : "office"}><Canvas orthographic frameloop={pageVisible && (phase === "moving" || animate && settled) ? "always" : "demand"} dpr={Math.min(window.devicePixelRatio || 1, quality.dpr)} shadows="variance" camera={{ position: [...CAMERA.position], near: 0.1, far: 500 }} gl={{ antialias: true, alpha: true, toneMapping: NeutralToneMapping, toneMappingExposure: 1.1 }} aria-label={view === "city" ? "Grounded District: main tower and four supporting buildings" : overview ? `${FLOORS[floor].title}: opened floor in the whole tower` : `${FLOORS[floor].title}: isometric 3D floor with three marked tool desks`}>
     <OrthographicCamera makeDefault manual position={[...CAMERA.position]} near={0.1} far={500} />
     <OfficeBehavior session={session} reducedMotion={reducedMotion} pageVisible={pageVisible} floor={floor} />
     {view !== "city" && settled && <OfficeViewControls element={element} motion={motion} reset={viewReset} instantReset={instantReset} settled={settled} reducedMotion={reducedMotion} pageVisible={pageVisible} elevation={towerPose(view).floorY} floor={floor} overview={overview} />}
@@ -223,7 +225,7 @@ export default function OfficeCanvas({ view, origin, overview, floor, phase, set
     <TowerMotionDriver view={view} origin={origin} phase={phase} reset={viewReset} overview={overview} reducedMotion={reducedMotion} pageVisible={pageVisible} runtime={runtime} towers={towers} offices={offices} district={district} light={light} fill={fill} lightTarget={lightTarget} element={element} motion={motion} session={session} />
     <MarkerProjection floor={floor} offices={offices} elements={markers} hits={hits} visible={pins} settled={settled} revision={projectionRevision} motion={motion} element={element} />
     <OfficeQuality tier={tier} quality={quality} active={pageVisible && (phase === "moving" || animate && settled)} settled={settled} runtime={runtime} light={light} element={element} onTier={setTier} />
-    <OfficeRender view={view} aboutBlend={aboutBlend} floor={floor} phase={phase} viewReset={viewReset} onPresented={onPresented} session={session} runtime={runtime} element={element} offices={offices} motion={motion} quality={quality} />
+    <OfficeRender view={view} aboutBlend={aboutBlend} floor={floor} phase={phase} viewReset={viewReset} onProgress={onProgress} onPresented={onPresented} session={session} runtime={runtime} element={element} offices={offices} motion={motion} quality={quality} />
   </Canvas>
     {pins && FLOORS[floor].pods.map(pod => <LocationMarker key={`${floor}-${pod.tool}`} tool={pod.tool} label={pod.label} floor={floor} active={settled} onReadResearch={onReadResearch} anchorRef={element => { markers.current[pod.tool] = element; if (element) { projectionRevision.current++; invalidate(); } }} hitRef={element => { hits.current[pod.tool] = element; if (element) { projectionRevision.current++; invalidate(); } }} />)}
   </div>;
