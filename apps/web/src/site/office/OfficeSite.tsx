@@ -72,6 +72,7 @@ export default function OfficeSite({ startup, renderer, onProgress, onReady, onU
       </div></section>
     </main>
     <OfficeFooter hidden={!about} inert={!about || !settled} />
+    {!starting && renderer === "3d" && reducedMotion && !about && <p className="office-motion-notice" role="status">Reduced motion enabled</p>}
     {officeChrome && <a className="office-back" href="#city" inert={city || !settled} aria-hidden={city || !settled} onClick={event => { event.preventDefault(); navigate("city"); }}><span aria-hidden="true">←</span> Back to city</a>}
     {phase === "moving" && <button className="office-skip-animation" onClick={skip}>Skip animation</button>}
     {!starting && activeResearch && view === "resources" && settled && <OfficeResearchDialog key={activeResearch.tool + (research?.entry ?? "")} tool={activeResearch.tool} initialEntry={research?.entry} returnFocus={research ? null : researchWindow?.returnFocus ?? null} onClose={closeResearch} />}

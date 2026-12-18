@@ -24,7 +24,7 @@ beforeEach(() => {
   sceneState.progress = null;
   window.history.replaceState(null, "", "/#home");
 });
-afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 describe("office site shell", () => {
   it("renders the office without a rendering comparison control", async () => {
@@ -103,7 +103,27 @@ describe("office site shell", () => {
     expect(screen.queryByRole("button", { name: "Continue in static mode" })).not.toBeInTheDocument();
     expect(screen.queryByAltText(/Grounded District/)).not.toBeInTheDocument();
   });
+  it("shows reduced motion only after the 3D scene loads and responds to preference changes", async () => {
+    const media = Object.assign(new EventTarget(), { matches: true });
+    vi.stubGlobal("matchMedia", () => media);
+    sceneState.ready = false;
+    window.history.replaceState(null, "", "/");
+    render(<OfficeEntry />);
+    await screen.findByTestId("office-scene");
+    expect(screen.queryByText("Reduced motion enabled")).not.toBeInTheDocument();
+    act(() => sceneState.present?.());
+    expect(await screen.findByText("Reduced motion enabled")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Enter Capital Canvas" }));
+    expect(screen.getByText("Reduced motion enabled")).toBeVisible();
+    act(() => {
+      media.matches = false;
+      media.dispatchEvent(new Event("change"));
+    });
+    expect(screen.queryByText("Reduced motion enabled")).not.toBeInTheDocument();
+  });
   it("waits for the static still and moves focus to the homepage after the visitor chooses it", async () => {
+    const media = Object.assign(new EventTarget(), { matches: true });
+    vi.stubGlobal("matchMedia", () => media);
     sceneState.ready = false;
     window.history.replaceState(null, "", "/");
     render(<OfficeEntry />);
@@ -120,6 +140,7 @@ describe("office site shell", () => {
     expect(await screen.findByRole("heading", { name: "A Different Perspective" })).toBeInTheDocument();
     expect(screen.getByRole("main")).toHaveFocus();
     expect(screen.getByText("Static view")).toBeInTheDocument();
+    expect(screen.queryByText("Reduced motion enabled")).not.toBeInTheDocument();
   });
   it("offers static mode after a scene failure and keeps its destinations usable once selected", async () => {
     sceneState.failed = true;
